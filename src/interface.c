@@ -1,4 +1,5 @@
 #include "interface.h"
+#include <stdio.h>
 
 int interface_init(SDL_Window **win, SDL_Renderer **ren, int rows, int cols) {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
@@ -36,7 +37,7 @@ void interface_draw(SDL_Renderer *ren, const Map *m,
     /* 1. fond noir */
     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
     SDL_RenderClear(ren);
-
+    int exit_open = (map_count_treasures(m) == 0);
     /* 2. les cases de la carte */
     for (int y = 0; y < m->rows; y++) {
         for (int x = 0; x < m->cols; x++) {
@@ -45,7 +46,10 @@ void interface_draw(SDL_Renderer *ren, const Map *m,
                 case FLOOR:    draw_square(ren, x, y, 0, 200, 200, 200); break;
                 case TREASURE: draw_square(ren, x, y, 0, 200, 200, 200);
                                draw_square(ren, x, y, 18, 240, 200,   0); break;
-                case EXIT:     draw_square(ren, x, y, 0,   0, 170,  60); break;
+                case EXIT:
+                    if (exit_open) draw_square(ren, x, y, 0,   0, 170,  60);  /* verte : ouverte */
+                    else           draw_square(ren, x, y, 0, 120,  30,  30);  /* rouge sombre : verrouillée */
+                    break;
             }
         }
     }
@@ -62,4 +66,16 @@ void interface_quit(SDL_Window *win, SDL_Renderer *ren) {
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
     SDL_Quit();
+}
+void interface_update_title(SDL_Window *win, int collected, int total,
+                            GameState state) {
+    char title[100];
+    if (state == WON)
+        snprintf(title, sizeof(title), "The Smart Thief - VICTOIRE !");
+    else if (state == LOST)
+        snprintf(title, sizeof(title), "The Smart Thief - DEFAITE !");
+    else
+        snprintf(title, sizeof(title),
+                 "The Smart Thief - Tresors : %d / %d", collected, total);
+    SDL_SetWindowTitle(win, title);
 }
