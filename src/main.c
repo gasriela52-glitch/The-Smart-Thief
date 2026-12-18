@@ -3,6 +3,7 @@
 #include "thief.h"
 #include "guard.h"
 #include "interface.h"
+#include "game.h"
 
 #define GUARD_DELAY 800   /* le gardien bouge toutes les 500 ms */
 
@@ -20,7 +21,8 @@ int main(int argc, char *argv[]) {
         return 1;
 
     int running = 1;
-    int game_over = 0;
+    GameState state = PLAYING;
+int total_treasures = map_count_treasures(&map);  
     Uint32 last_guard_move = SDL_GetTicks();
 
     while (running) {
@@ -30,7 +32,7 @@ int main(int argc, char *argv[]) {
             if (e.type == SDL_QUIT)
                 running = 0;
 
-            if (e.type == SDL_KEYDOWN && !game_over) {
+            if (e.type == SDL_KEYDOWN && state == PLAYING) {
                 switch (e.key.keysym.sym) {
                     case SDLK_UP:    case SDLK_z: thief_move(&thief, &map, 0, -1); break;
                     case SDLK_DOWN:  case SDLK_s: thief_move(&thief, &map, 0,  1); break;
@@ -46,16 +48,15 @@ int main(int argc, char *argv[]) {
 
         /* 2. MISE À JOUR : le gardien bouge à intervalles réguliers */
         Uint32 now = SDL_GetTicks();
-        if (!game_over && now - last_guard_move >= GUARD_DELAY) {
+        if (state == PLAYING && now - last_guard_move >= GUARD_DELAY) {
             guard_move_towards(&guard, &map, thief.pos);
             last_guard_move = now;
         }
 
         /* capture ? */
-        if (!game_over && guard.pos.x == thief.pos.x && guard.pos.y == thief.pos.y) {
-            game_over = 1;
-            SDL_SetWindowTitle(window, "The Smart Thief - DEFAITE !");
-        }
+       if (state == PLAYING)
+          state = game_check_state(&map, &thief, &guard);
+        interface_update_title(window, thief.treasures_collected, total_treasures, state);
 
         /* 3. DESSIN */
         interface_draw(renderer, &map, &thief, &guard);
