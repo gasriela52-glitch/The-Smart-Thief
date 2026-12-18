@@ -4,7 +4,7 @@
 #include "guard.h"
 #include "interface.h"
 
-#define GUARD_DELAY 500   /* le gardien bouge toutes les 500 ms */
+#define GUARD_DELAY 800   /* le gardien bouge toutes les 500 ms */
 
 int main(int argc, char *argv[]) {
     (void)argc; (void)argv;   /* SDL a besoin de cette signature, on ignore les arguments */
@@ -12,7 +12,7 @@ int main(int argc, char *argv[]) {
     Map map;  Thief thief;  Guard guard;
     map_init(&map);
     thief_init(&thief, 1, 1);
-    guard_init(&guard, 5, 1);
+    guard_init(&guard, 13, 5);
 
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
@@ -65,5 +65,5 @@ int main(int argc, char *argv[]) {
     }
 
     interface_quit(window, renderer);
-    return 0;
+   return 0;
 }

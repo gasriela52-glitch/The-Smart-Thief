@@ -1,8 +1,8 @@
 #ifndef MAP_H
 #define MAP_H
 
-#define MAP_ROWS 5
-#define MAP_COLS 7
+#define MAP_ROWS 11
+#define MAP_COLS 15
 
 typedef enum { FLOOR = 0, WALL = 1, TREASURE = 2, EXIT = 3 } TileType;
 

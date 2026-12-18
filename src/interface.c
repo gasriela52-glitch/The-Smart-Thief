@@ -41,7 +41,7 @@ void interface_draw(SDL_Renderer *ren, const Map *m,
     for (int y = 0; y < m->rows; y++) {
         for (int x = 0; x < m->cols; x++) {
             switch (m->tiles[y][x]) {
-                case WALL:     draw_square(ren, x, y, 0,  60,  60,  60); break;
+                case WALL: draw_square(ren, x, y, 0, 110, 70, 40); break;
                 case FLOOR:    draw_square(ren, x, y, 0, 200, 200, 200); break;
                 case TREASURE: draw_square(ren, x, y, 0, 200, 200, 200);
                                draw_square(ren, x, y, 18, 240, 200,   0); break;
