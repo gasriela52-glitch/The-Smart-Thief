@@ -1,53 +1,69 @@
-#include <stdio.h>
+#include <SDL2/SDL.h>
 #include "map.h"
 #include "thief.h"
 #include "guard.h"
+#include "interface.h"
 
-static void print_game(const Map *m, const Thief *t, const Guard *g) {
-    for (int y = 0; y < m->rows; y++) {
-        for (int x = 0; x < m->cols; x++) {
-            char c = '.';
-            if (m->tiles[y][x] == WALL)     c = '#';
-            if (m->tiles[y][x] == TREASURE) c = '$';
-            if (m->tiles[y][x] == EXIT)     c = 'E';
-            if (t->pos.x == x && t->pos.y == y) c = 'T';
-            if (g->pos.x == x && g->pos.y == y) c = 'G';
-            printf("%c ", c);
-        }
-        printf("\n");
-    }
-    printf("Trésors : %d / %d\n", t->treasures_collected,
-           t->treasures_collected + map_count_treasures(m));
-}
+#define GUARD_DELAY 500   /* le gardien bouge toutes les 500 ms */
 
-int main(void) {
+int main(int argc, char *argv[]) {
+    (void)argc; (void)argv;   /* SDL a besoin de cette signature, on ignore les arguments */
+
     Map map;  Thief thief;  Guard guard;
     map_init(&map);
     thief_init(&thief, 1, 1);
     guard_init(&guard, 5, 1);
 
-    char key;
-    while (1) {
-        print_game(&map, &thief, &guard);
-        printf("Move (z/q/s/d, x = quitter) : ");
-        scanf(" %c", &key);
-        if (key == 'x') break;
+    SDL_Window *window = NULL;
+    SDL_Renderer *renderer = NULL;
+    if (!interface_init(&window, &renderer, map.rows, map.cols))
+        return 1;
 
-        if (key == 'z') thief_move(&thief, &map, 0, -1);
-        if (key == 's') thief_move(&thief, &map, 0,  1);
-        if (key == 'q') thief_move(&thief, &map, -1, 0);
-        if (key == 'd') thief_move(&thief, &map,  1, 0);
+    int running = 1;
+    int game_over = 0;
+    Uint32 last_guard_move = SDL_GetTicks();
 
-        if (map_take_treasure(&map, thief.pos.x, thief.pos.y))
-            thief.treasures_collected++;
+    while (running) {
+        /* 1. ÉVÉNEMENTS */
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_QUIT)
+                running = 0;
 
-        guard_move_towards(&guard, &map, thief.pos);
-
-        if (guard.pos.x == thief.pos.x && guard.pos.y == thief.pos.y) {
-            print_game(&map, &thief, &guard);
-            printf("Capturé ! Défaite.\n");
-            break;
+            if (e.type == SDL_KEYDOWN && !game_over) {
+                switch (e.key.keysym.sym) {
+                    case SDLK_UP:    case SDLK_z: thief_move(&thief, &map, 0, -1); break;
+                    case SDLK_DOWN:  case SDLK_s: thief_move(&thief, &map, 0,  1); break;
+                    case SDLK_LEFT:  case SDLK_q: thief_move(&thief, &map, -1, 0); break;
+                    case SDLK_RIGHT: case SDLK_d: thief_move(&thief, &map,  1, 0); break;
+                    case SDLK_ESCAPE: running = 0; break;
+                }
+                /* trésor sur la nouvelle case ? */
+                if (map_take_treasure(&map, thief.pos.x, thief.pos.y))
+                    thief.treasures_collected++;
+            }
         }
+
+        /* 2. MISE À JOUR : le gardien bouge à intervalles réguliers */
+        Uint32 now = SDL_GetTicks();
+        if (!game_over && now - last_guard_move >= GUARD_DELAY) {
+            guard_move_towards(&guard, &map, thief.pos);
+            last_guard_move = now;
+        }
+
+        /* capture ? */
+        if (!game_over && guard.pos.x == thief.pos.x && guard.pos.y == thief.pos.y) {
+            game_over = 1;
+            SDL_SetWindowTitle(window, "The Smart Thief - DEFAITE !");
+        }
+
+        /* 3. DESSIN */
+        interface_draw(renderer, &map, &thief, &guard);
+
+        /* 4. PAUSE */
+        SDL_Delay(16);
     }
+
+    interface_quit(window, renderer);
     return 0;
 }
