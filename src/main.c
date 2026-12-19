@@ -23,7 +23,8 @@ int main(int argc, char *argv[]) {
     SDL_Renderer *renderer = NULL;
     if (!interface_init(&window, &renderer, map.rows, map.cols))
         return 1;
-    if (!interface_init_text("assets/arial.ttf", 24)) {
+    if (!interface_init_text("assets/PressStart2P-Regular.ttf", 16) &&
+    !interface_init_text("assets/arial.ttf", 20)) {
         interface_quit(window, renderer);
         return 1;
     }
