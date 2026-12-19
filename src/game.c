@@ -11,3 +11,9 @@ GameState game_check_state(const Map *m, const Thief *t, const Guard *g) {
 
     return PLAYING;
 }
+/* Remet la partie à zéro : carte neuve, voleur et gardien à leur départ */
+void game_reset(Map *m, Thief *t, Guard *g) {
+    map_init(m);
+    thief_init(t, 1, 1);
+    guard_init(g, 13, 5);
+}
