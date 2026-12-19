@@ -4,8 +4,10 @@
 #include "guard.h"
 #include "interface.h"
 #include "game.h"
+#include "minimax.h"
 
 #define GUARD_DELAY 800   /* le gardien bouge toutes les 500 ms */
+#define SEARCH_DEPTH 6
 
 int main(int argc, char *argv[]) {
     (void)argc; (void)argv;   /* SDL a besoin de cette signature, on ignore les arguments */
@@ -49,7 +51,7 @@ int total_treasures = map_count_treasures(&map);
         /* 2. MISE À JOUR : le gardien bouge à intervalles réguliers */
         Uint32 now = SDL_GetTicks();
         if (state == PLAYING && now - last_guard_move >= GUARD_DELAY) {
-            guard_move_towards(&guard, &map, thief.pos);
+            guard.pos = minimax_best_move(&map, guard.pos, thief.pos, SEARCH_DEPTH);
             last_guard_move = now;
         }
 
