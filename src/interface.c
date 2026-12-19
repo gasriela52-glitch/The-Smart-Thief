@@ -1,5 +1,5 @@
-#include "interface.h"
 #include <stdio.h>
+#include "interface.h"
 
 /* ================= POLICE ET TEXTE ================= */
 static TTF_Font *font = NULL;
@@ -124,9 +124,9 @@ static void draw_thief(SDL_Renderer *ren, int x, int y) {
     }
     int bx = x * TILE_SIZE;
     int by = HUD_HEIGHT + y * TILE_SIZE;
-    draw_square(ren, x, y, 8, 40, 100, 230);                   /* corps bleu */
-    fill_px(ren, bx + 12, by + 16, TILE_SIZE - 24, 10, 20, 20, 30);  /* masque */
-    fill_px(ren, bx + 16, by + 19, 6, 4, 255, 255, 255);       /* yeux */
+    draw_square(ren, x, y, 8, 40, 100, 230);                          /* corps bleu */
+    fill_px(ren, bx + 12, by + 16, TILE_SIZE - 24, 10, 20, 20, 30);   /* masque */
+    fill_px(ren, bx + 16, by + 19, 6, 4, 255, 255, 255);              /* yeux */
     fill_px(ren, bx + TILE_SIZE - 22, by + 19, 6, 4, 255, 255, 255);
 }
 
@@ -137,9 +137,9 @@ static void draw_guard(SDL_Renderer *ren, int x, int y) {
     }
     int bx = x * TILE_SIZE;
     int by = HUD_HEIGHT + y * TILE_SIZE;
-    draw_square(ren, x, y, 8, 210, 40, 40);                    /* corps rouge */
-    fill_px(ren, bx + 8, by + 8, TILE_SIZE - 16, 10, 110, 20, 20);   /* casquette */
-    fill_px(ren, bx + 16, by + 22, 6, 6, 255, 255, 255);       /* yeux */
+    draw_square(ren, x, y, 8, 210, 40, 40);                           /* corps rouge */
+    fill_px(ren, bx + 8, by + 8, TILE_SIZE - 16, 10, 110, 20, 20);    /* casquette */
+    fill_px(ren, bx + 16, by + 22, 6, 6, 255, 255, 255);              /* yeux */
     fill_px(ren, bx + TILE_SIZE - 22, by + 22, 6, 6, 255, 255, 255);
 }
 
@@ -159,39 +159,36 @@ static void draw_hud(SDL_Renderer *ren, int collected, int total) {
     draw_text(ren, buf, w - 16, 12, white, ALIGN_RIGHT);
 }
 
-int interface_init_text(const char *font_path, int size) {
-    if (TTF_Init() != 0) {
-        SDL_Log("Erreur TTF_Init : %s", TTF_GetError());
-        return 0;
+/* Message de victoire / défaite par-dessus le jeu */
+static void draw_end_overlay(SDL_Renderer *ren, GameState state) {
+    if (state != WON && state != LOST)
+        return;
+
+    int w, h;
+    SDL_GetRendererOutputSize(ren, &w, &h);
+
+    /* voile noir semi-transparent sur tout l'écran */
+    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(ren, 0, 0, 0, 170);
+    SDL_Rect full = {0, 0, w, h};
+    SDL_RenderFillRect(ren, &full);
+    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
+
+    SDL_Color white = {255, 255, 255, 255};
+    if (state == WON) {
+        SDL_Color green = {80, 230, 120, 255};
+        draw_text_centered(ren, "VICTOIRE !", h / 3, green);
+        draw_text_centered(ren, "Tu as volé tous les trésors", h / 2 - 10, white);
+    } else {
+        SDL_Color red = {240, 70, 70, 255};
+        draw_text_centered(ren, "PERDU...", h / 3, red);
+        draw_text_centered(ren, "Le gardien t'a attrapé", h / 2 - 10, white);
     }
-    font = TTF_OpenFont(font_path, size);
-    if (font == NULL) {
-        SDL_Log("Police introuvable (%s) : %s", font_path, TTF_GetError());
-        return 0;
-    }
-    return 1;
+    draw_text_centered(ren, "R : rejouer   M : menu   Echap : quitter",
+                       h / 2 + 50, white);
 }
 
-/* Écrit un texte centré horizontalement, à la hauteur y */
-static void draw_text_centered(SDL_Renderer *ren, const char *text,
-                               int y, SDL_Color color) {
-    SDL_Surface *surf = TTF_RenderUTF8_Blended(font, text, color);
-    if (surf == NULL) return;
-    SDL_Texture *tex = SDL_CreateTextureFromSurface(ren, surf);
-
-    int win_w, win_h;
-    SDL_GetRendererOutputSize(ren, &win_w, &win_h);
-
-    SDL_Rect dst;
-    dst.w = surf->w;
-    dst.h = surf->h;
-    dst.x = (win_w - surf->w) / 2;
-    dst.y = y;
-    SDL_RenderCopy(ren, tex, NULL, &dst);
-
-    SDL_FreeSurface(surf);
-    SDL_DestroyTexture(tex);
-}
+/* ================= FONCTIONS PUBLIQUES ================= */
 
 int interface_init(SDL_Window **win, SDL_Renderer **ren, int rows, int cols) {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
@@ -216,34 +213,6 @@ int interface_init(SDL_Window **win, SDL_Renderer **ren, int rows, int cols) {
     return 1;
 }
 
-
-static void draw_end_overlay(SDL_Renderer *ren, GameState state) {
-    if (state != WON && state != LOST)
-        return;
-
-    int w, h;
-    SDL_GetRendererOutputSize(ren, &w, &h);
-
-    /* voile noir semi-transparent sur tout l'écran */
-    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(ren, 0, 0, 0, 170);
-    SDL_Rect full = {0, 0, w, h};
-    SDL_RenderFillRect(ren, &full);
-
-    SDL_Color white = {255, 255, 255, 255};
-    if (state == WON) {
-        SDL_Color green = {80, 230, 120, 255};
-        draw_text_centered(ren, "VICTOIRE !", h / 3, green);
-        draw_text_centered(ren, "Tu as volé tous les trésors", h / 2 - 10, white);
-    } else {
-        SDL_Color red = {240, 70, 70, 255};
-        draw_text_centered(ren, "PERDU...", h / 3, red);
-        draw_text_centered(ren, "Le gardien t'a attrapé", h / 2 - 10, white);
-    }
-    draw_text_centered(ren, "R : rejouer   M : menu   Echap : quitter",
-                       h / 2 + 50, white);
-}
-
 void interface_draw(SDL_Renderer *ren, const Map *m, const Thief *t,
                     const Guard *g, GameState state, int total_treasures) {
     /* fond bleu nuit */
@@ -263,9 +232,8 @@ void interface_draw(SDL_Renderer *ren, const Map *m, const Thief *t,
                 if (tile == TREASURE)
                     draw_tile(ren, img.treasure, x, y, 16, 240, 200, 0);
                 if (tile == EXIT) {
-                    SDL_Texture *tex = exit_open ? img.exit_open : img.exit_closed;
-                    if (exit_open) draw_tile(ren, tex, x, y, 0,   0, 170,  60);
-                    else           draw_tile(ren, tex, x, y, 0, 120,  30,  30);
+                    if (exit_open) draw_tile(ren, img.exit_open,   x, y, 0,   0, 170,  60);
+                    else           draw_tile(ren, img.exit_closed, x, y, 0, 120,  30,  30);
                 }
             }
         }
@@ -282,27 +250,6 @@ void interface_draw(SDL_Renderer *ren, const Map *m, const Thief *t,
     SDL_RenderPresent(ren);
 }
 
-void interface_quit(SDL_Window *win, SDL_Renderer *ren) {
-    free_images();
-    IMG_Quit();
-    if (font != NULL) TTF_CloseFont(font);
-    TTF_Quit();
-    SDL_DestroyRenderer(ren);
-    SDL_DestroyWindow(win);
-    SDL_Quit();
-}
-void interface_update_title(SDL_Window *win, int collected, int total,
-                            GameState state) {
-    char title[100];
-    if (state == WON)
-        snprintf(title, sizeof(title), "The Smart Thief - VICTOIRE !");
-    else if (state == LOST)
-        snprintf(title, sizeof(title), "The Smart Thief - DEFAITE !");
-    else
-        snprintf(title, sizeof(title),
-                 "The Smart Thief - Tresors : %d / %d", collected, total);
-    SDL_SetWindowTitle(win, title);
-}
 void interface_draw_menu(SDL_Renderer *ren, int selected, const char *difficulty_name) {
     int w, h;
     SDL_GetRendererOutputSize(ren, &w, &h);
@@ -320,8 +267,8 @@ void interface_draw_menu(SDL_Renderer *ren, int selected, const char *difficulty
 
     /* petite scène de poursuite : gardien -> voleur -> trésor */
     int cx = (w / TILE_SIZE) / 2;
-    draw_guard(ren, cx - 3, 3);
-    draw_thief(ren, cx - 1, 3);
+    draw_guard(ren, cx - 1, 3);
+    draw_thief(ren, cx, 3);
     draw_tile(ren, img.treasure, cx + 1, 3, 16, 240, 200, 0);
 
     /* les 3 lignes du menu */
@@ -344,4 +291,27 @@ void interface_draw_menu(SDL_Renderer *ren, int selected, const char *difficulty
     draw_text_centered(ren, "Gauche / Droite : changer   Entrée : valider", h - 50, grey);
 
     SDL_RenderPresent(ren);
+}
+
+void interface_update_title(SDL_Window *win, int collected, int total,
+                            GameState state) {
+    char title[100];
+    if (state == WON)
+        snprintf(title, sizeof(title), "The Smart Thief - VICTOIRE !");
+    else if (state == LOST)
+        snprintf(title, sizeof(title), "The Smart Thief - DEFAITE !");
+    else
+        snprintf(title, sizeof(title),
+                 "The Smart Thief - Tresors : %d / %d", collected, total);
+    SDL_SetWindowTitle(win, title);
+}
+
+void interface_quit(SDL_Window *win, SDL_Renderer *ren) {
+    free_images();
+    IMG_Quit();
+    if (font != NULL) TTF_CloseFont(font);
+    TTF_Quit();
+    SDL_DestroyRenderer(ren);
+    SDL_DestroyWindow(win);
+    SDL_Quit();
 }
