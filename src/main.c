@@ -6,13 +6,15 @@
 #include "interface.h"
 #include "minimax.h"
 
-#define GUARD_DELAY  800
-#define SEARCH_DEPTH 6
+
+
 
 int main(int argc, char *argv[]) {
     (void)argc; (void)argv;
 
     Map map;  Thief thief;  Guard guard;
+    Difficulty difficulty = NORMAL;
+    int menu_choice = 0;     /* 0 = Jouer, 1 = Difficulté, 2 = Quitter */
     game_reset(&map, &thief, &guard);
     int total_treasures = map_count_treasures(&map);
     GameState state = MENU;                          /* on démarre sur le menu */
@@ -21,7 +23,7 @@ int main(int argc, char *argv[]) {
     SDL_Renderer *renderer = NULL;
     if (!interface_init(&window, &renderer, map.rows, map.cols))
         return 1;
-    if (!interface_init_text("assets/arial.ttf", 28)) {
+    if (!interface_init_text("assets/arial.ttf", 24)) {
         interface_quit(window, renderer);
         return 1;
     }
@@ -42,14 +44,28 @@ int main(int argc, char *argv[]) {
                 if (key == SDLK_ESCAPE) {
                     running = 0;
                 }
-                else if (state == MENU) {
-                    if (key == SDLK_RETURN || key == SDLK_SPACE) {
-                        game_reset(&map, &thief, &guard);
-                        total_treasures = map_count_treasures(&map);
-                        last_guard_move = SDL_GetTicks();
-                        state = PLAYING;
-                    }
-                }
+               else if (state == MENU) {
+    if (key == SDLK_UP)   menu_choice = (menu_choice + 2) % 3;
+    if (key == SDLK_DOWN) menu_choice = (menu_choice + 1) % 3;
+
+    if (menu_choice == 1) {
+        if (key == SDLK_LEFT  && difficulty > EASY) difficulty--;
+        if (key == SDLK_RIGHT && difficulty < HARD) difficulty++;
+    }
+
+    if (key == SDLK_RETURN || key == SDLK_SPACE) {
+        if (menu_choice == 0) {                       /* Jouer */
+            game_reset(&map, &thief, &guard);
+            total_treasures = map_count_treasures(&map);
+            last_guard_move = SDL_GetTicks();
+            state = PLAYING;
+        } else if (menu_choice == 1) {                /* Difficulté : faire défiler */
+            difficulty = (difficulty + 1) % 3;
+        } else {                                      /* Quitter */
+            running = 0;
+        }
+    }
+}
                 else if (state == PLAYING) {
                     switch (key) {
                         case SDLK_UP:    case SDLK_z: thief_move(&thief, &map, 0, -1); break;
@@ -76,22 +92,23 @@ int main(int argc, char *argv[]) {
 
         /* 2. MISE À JOUR */
         Uint32 now = SDL_GetTicks();
-        if (state == PLAYING && now - last_guard_move >= GUARD_DELAY) {
-            guard.pos = minimax_best_move(&map, guard.pos, thief.pos, SEARCH_DEPTH);
-            last_guard_move = now;
-        }
+        if (state == PLAYING &&
+    now - last_guard_move >= (Uint32)game_guard_delay(difficulty)) {
+    guard.pos = minimax_best_move(&map, guard.pos, thief.pos,
+                                  game_guard_depth(difficulty));
+    last_guard_move = now;
+}
         if (state == PLAYING)
             state = game_check_state(&map, &thief, &guard);
 
         /* 3. DESSIN */
         if (state == MENU) {
-            SDL_SetWindowTitle(window, "The Smart Thief");
-            interface_draw_menu(renderer);
-        } else {
-            interface_update_title(window, thief.treasures_collected,
-                                   total_treasures, state);
-            interface_draw(renderer, &map, &thief, &guard, state);
-        }
+    SDL_SetWindowTitle(window, "The Smart Thief");
+    interface_draw_menu(renderer, menu_choice, game_difficulty_name(difficulty));
+} else {
+    interface_update_title(window, thief.treasures_collected, total_treasures, state);
+    interface_draw(renderer, &map, &thief, &guard, state, total_treasures);
+}
 
         /* 4. PAUSE */
         SDL_Delay(16);

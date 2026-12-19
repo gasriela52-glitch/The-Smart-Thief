@@ -17,3 +17,20 @@ void game_reset(Map *m, Thief *t, Guard *g) {
     thief_init(t, 1, 1);
     guard_init(g, 13, 5);
 }
+int game_guard_depth(Difficulty d) {
+    if (d == EASY) return 2;
+    if (d == HARD) return 6;
+    return 4;
+}
+
+int game_guard_delay(Difficulty d) {
+    if (d == EASY) return 1000;
+    if (d == HARD) return 600;
+    return 800;
+}
+
+const char *game_difficulty_name(Difficulty d) {
+    if (d == EASY) return "Facile";
+    if (d == HARD) return "Difficile";
+    return "Normal";
+}
