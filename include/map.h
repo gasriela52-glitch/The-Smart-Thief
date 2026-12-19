@@ -21,5 +21,6 @@ void map_init(Map *m);
 int  map_is_walkable(const Map *m, int x, int y);
 int  map_count_treasures(const Map *m);
 int  map_take_treasure(Map *m, int x, int y);
+int map_distance(const Map *m, Position from, Position to);
 
 #endif

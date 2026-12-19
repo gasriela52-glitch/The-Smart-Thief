@@ -42,5 +42,44 @@ int map_take_treasure(Map *m, int x, int y) {
         m->tiles[y][x] = FLOOR;
         return 1;
     }
+
+
     return 0;
+}
+
+static const int DIR_X[4] = { 0, 0, -1, 1 };
+static const int DIR_Y[4] = { -1, 1, 0, 0 };
+
+/* Nombre minimum de pas pour aller de "from" à "to" en contournant les murs.
+   Retourne 999 si aucun chemin n'existe. */
+int map_distance(const Map *m, Position from, Position to) {
+    int dist[MAP_ROWS][MAP_COLS];
+    Position queue[MAP_ROWS * MAP_COLS];
+    int head = 0, tail = 0;
+
+    for (int y = 0; y < MAP_ROWS; y++)
+        for (int x = 0; x < MAP_COLS; x++)
+            dist[y][x] = -1;                 /* -1 = pas encore visitée */
+
+    dist[from.y][from.x] = 0;
+    queue[tail++] = from;
+
+    while (head < tail) {
+        Position p = queue[head++];          /* on prend la case la plus ancienne */
+        if (p.x == to.x && p.y == to.y)
+            return dist[p.y][p.x];
+
+        for (int d = 0; d < 4; d++) {
+            int nx = p.x + DIR_X[d];
+            int ny = p.y + DIR_Y[d];
+            if (map_is_walkable(m, nx, ny) && dist[ny][nx] == -1) {
+                dist[ny][nx] = dist[p.y][p.x] + 1;
+                Position np;
+                np.x = nx;
+                np.y = ny;
+                queue[tail++] = np;
+            }
+        }
+    }
+    return 999;
 }
